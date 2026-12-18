@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DES Cytologie GFHC — Validation Externe Aveugle (550 cellules)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0f4c81;
+    --ok: #047857;
+    --ok-soft: #d1fae5;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --prefill: #eff6ff;
+    --prefill-bd: #60a5fa;
+    --edited: #ecfdf5;
+    --edited-bd: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  header {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .badge-mode {
+    background: #1e293b; border: 1px solid #334155; padding: 2px 8px;
+    border-radius: 999px; font-size: 11px; color: #38bdf8;
+  }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 420px; }
+  .progress-bar { flex: 1; height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #10b981; width: 0%; transition: width .2s; }
+  .nav-bar { display: flex; align-items: center; gap: 5px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 5px; border: 1px solid var(--border);
+    background: #fff; color: var(--ink); padding: 4px 8px;
+    transition: background .1s, border-color .1s;
+  }
+  button:hover { background: #f8fafc; border-color: #94a3b8; }
+  .nav-bar button {
+    background: #1e293b; color: #f8fafc; border-color: #334155; padding: 4px 9px; font-size: 12px;
+  }
+  .nav-bar button:hover { background: #334155; }
+  .nav-bar select {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 5px; padding: 4px 7px; font-size: 12px;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(520px, 0.92fr) minmax(600px, 1.08fr);
+    gap: 10px;
+    padding: 10px 14px;
+    max-width: 1840px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 1240px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .viewer-toolbar {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+  }
+  .case-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .status-pill {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: #e2e8f0; color: #334155;
+  }
+  .status-pill.done { background: var(--ok-soft); color: var(--ok); }
+  .toolbar-btns { display: flex; gap: 6px; align-items: center; }
+  .toggle-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .views-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .view-box {
+    border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: #f8fafc;
+  }
+  .view-label {
+    padding: 4px 7px; font-size: 11px; font-weight: 600; color: var(--muted);
+    background: #f1f5f9; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;
+  }
+  .img-stage {
+    position: relative; width: 100%; aspect-ratio: 1 / 1; cursor: crosshair; overflow: hidden; background: #e2e8f0;
+  }
+  .img-stage img {
+    width: 100%; height: 100%; display: block; object-fit: contain; user-select: none; -webkit-user-drag: none;
+  }
+  .loupe {
+    position: fixed; width: 185px; height: 185px; border-radius: 50%; border: 3px solid #0f172a;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28); pointer-events: none; display: none; z-index: 9999;
+    background-repeat: no-repeat; background-color: #fff;
+  }
+  .meta-strip {
+    margin-top: 8px; padding: 6px 9px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .shortcuts-hint {
+    margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  kbd {
+    background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 4px;
+    padding: 1px 4px; font-family: ui-monospace, monospace; font-size: 10.5px; color: #0f172a;
+  }
+
+  .section-hdr {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); margin: 8px 0 5px 0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .section-hdr:first-child { margin-top: 0; }
+
+  .qc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .qc-btn { text-align: left; padding: 5px 8px; font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .qc-btn.sel-1 { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .qc-btn.sel-2 { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .qc-btn.sel-3 { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+  .class-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .cls-btn {
+    padding: 5px 6px; font-size: 11.5px; font-weight: 600; text-align: left;
+    display: flex; justify-content: space-between; align-items: center; gap: 3px;
+  }
+  .cls-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cls-btn .k {
+    font-family: ui-monospace, monospace; font-size: 10px; opacity: .7;
+    background: rgba(15,23,42,0.08); padding: 0 3px; border-radius: 3px;
+  }
+  .cls-btn.active .k { background: rgba(255,255,255,0.22); opacity: 1; }
+
+  .status-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
+  .st-btn { padding: 4px 7px; font-size: 11.5px; font-weight: 600; text-align: center; }
+  .st-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  /* Grille GFHC 2 colonnes sans scroll interne */
+  .attrs-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 7px;
+    background: #f8fafc;
+  }
+  @media (max-width: 900px) { .attrs-wrap { grid-template-columns: 1fr; } }
+  .attr-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px 6px;
+  }
+  .attr-name {
+    font-size: 11px; font-weight: 700; color: #1e293b; margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .attr-opts { display: flex; flex-wrap: wrap; gap: 3px; }
+  .opt-btn { padding: 2px 6px; font-size: 11px; border-radius: 4px; background: #fff; }
+  .opt-btn.prefilled { background: var(--prefill); border-color: var(--prefill-bd); color: #1d4ed8; font-weight: 600; }
+  .opt-btn.edited { background: var(--edited); border-color: var(--edited-bd); color: #047857; font-weight: 700; }
+
+  .comment-row { margin-top: 7px; display: flex; gap: 7px; align-items: stretch; }
+  textarea {
+    flex: 1; resize: vertical; min-height: 34px; max-height: 70px;
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12px;
+  }
+  .submit-btn {
+    background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700;
+    padding: 7px 14px; font-size: 12.5px; white-space: nowrap;
+  }
+  .submit-btn:hover { background: #065f46; border-color: #065f46; }
+  .toast {
+    position: fixed; bottom: 16px; right: 16px; background: #0f172a; color: #fff;
+    padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+  .disabled-overlay { opacity: 0.45; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>DES Cytologie Sang (GFHC / ICSH)</span>
+    <span class="badge-mode" id="modeBadge">AVEUGLE550 (EN LIGNE)</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span id="progressText" style="font-weight:600;font-size:12px;">0 / 0</span>
+  </div>
+  <div class="nav-bar">
+    <button id="btnPrev" title="Cas précédent (←)">← Préc.</button>
+    <select id="caseSelect"></select>
+    <button id="btnNext" title="Cas suivant (→)">Suiv. →</button>
+    <button id="btnNextTodo" title="Prochain cas non annoté (N)">Prochain libre (N)</button>
+    <button id="btnExport" title="Télécharger les annotations en JSONL">⬇ JSONL</button>
+    <button id="btnSyncCfg" title="Configurer l'URL Google Sheet / Apps Script">⚙ Sync</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="viewer-toolbar">
+      <div class="case-title">
+        <span id="caseTitle">CAS</span>
+        <span class="status-pill" id="caseStatus">À annoter</span>
+      </div>
+      <div class="toolbar-btns">
+        <button id="btnContour" class="toggle-btn active" title="Bascule contour du masque (Espace)">Contour : ON (Espace)</button>
+        <button id="btnLoupe" class="toggle-btn active" title="Activer/désactiver la loupe (L)">Loupe 3× : ON (L)</button>
+      </div>
+    </div>
+
+    <div class="views-grid">
+      <div class="view-box">
+        <div class="view-label"><span>1. Contexte large</span><span>48 × 48 µm</span></div>
+        <div class="img-stage"><img id="imgCtxWide" alt="Contexte large"></div>
+      </div>
+      <div class="view-box">
+        <div class="view-label"><span id="lblCtx30">2. Contexte + contour</span><span>30 × 30 µm</span></div>
+        <div class="img-stage"><img id="imgCtx30" alt="Contexte 30 µm"></div>
+      </div>
+      <div class="view-box">
+        <div class="view-label"><span>3. Cellule centrée</span><span>30 × 30 µm</span></div>
+        <div class="img-stage"><img id="imgCell30" alt="Cellule 30 µm"></div>
+      </div>
+    </div>
+
+    <div class="meta-strip" id="metaStrip">Chargement…</div>
+    <div class="shortcuts-hint">
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> QC (3 = rejette &amp; passe)</span>
+      <span><kbd>A</kbd>–<kbd>G</kbd> Classe + pré-remplissage</span>
+      <span><kbd>Espace</kbd> Contour ON/OFF</span>
+      <span><kbd>L</kbd> Loupe</span>
+      <span><kbd>Entrée</kbd> Valider &amp; Suivant</span>
+      <span><kbd>←</kbd><kbd>→</kbd> Naviguer</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-hdr"><span>Niveau 0 — Qualité (QC)</span></div>
+    <div class="qc-row">
+      <button class="qc-btn" data-qc="1"><kbd>1</kbd> Évaluable</button>
+      <button class="qc-btn" data-qc="2"><kbd>2</kbd> Altérée mais identifiable</button>
+      <button class="qc-btn" data-qc="3"><kbd>3</kbd> Non identifiable / Lysée</button>
+    </div>
+
+    <div id="levels21Wrap">
+      <div class="section-hdr">
+        <span>Niveau 2 — Classe cytologique (GFHC / ADICAP) &amp; Statut</span>
+        <span style="font-weight:400;text-transform:none;font-size:11px;">Pré-remplit le Niveau 1</span>
+      </div>
+      <div class="class-grid" id="classGrid"></div>
+      <div class="status-row" id="statusRow"></div>
+
+      <div class="section-hdr">
+        <span>Niveau 1 — Descripteurs morphologiques MGG (GFHC / ICSH)</span>
+        <button id="btnResetAttrs" style="padding:2px 7px;font-size:11px;">Réinit. attributs</button>
+      </div>
+      <div class="attrs-wrap" id="attrsWrap"></div>
+    </div>
+
+    <div class="comment-row">
+      <textarea id="commentInput" placeholder="Commentaire libre optionnel (ex. doute morphologique, artéfact local)…"></textarea>
+      <button class="submit-btn" id="btnSubmit">Valider &amp; Suivant (Entrée)</button>
+    </div>
+  </section>
+</main>
+
+<div class="loupe" id="loupe"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SCHEMA = {"classes": [{"id": "PNN segmenté", "label": "PNN seg.", "full": "Polynucléaire neutrophile segmenté", "key": "a"}, {"id": "PNN non segmenté", "label": "PNN bande", "full": "Polynucléaire neutrophile non segmenté (en bande)", "key": "z"}, {"id": "PNE", "label": "PNE", "full": "Polynucléaire éosinophile", "key": "e"}, {"id": "PNB", "label": "PNB", "full": "Polynucléaire basophile", "key": "r"}, {"id": "Lymphocyte mature", "label": "Lympho", "full": "Lymphocyte mature typique", "key": "t"}, {"id": "Grand lymphocyte à grains", "label": "LGL", "full": "Grand lymphocyte à grains (LGL)", "key": "y"}, {"id": "Lymphocyte activé", "label": "L. activé", "full": "Lymphocyte activé / hyperbasophile", "key": "u"}, {"id": "Cellule lymphoïde atypique", "label": "L. atypique", "full": "Cellule lymphoïde atypique / suspecte", "key": "i"}, {"id": "Monocyte", "label": "Monocyte", "full": "Monocyte", "key": "o"}, {"id": "Plasmocyte", "label": "Plasmocyte", "full": "Plasmocyte", "key": "p"}, {"id": "Myélocyte/Métamyélocyte", "label": "Myélo/Méta", "full": "Myélocyte / Métamyélocyte", "key": "q"}, {"id": "Promyélocyte", "label": "Promyélo", "full": "Promyélocyte", "key": "s"}, {"id": "Blaste", "label": "Blaste", "full": "Blaste", "key": "f"}, {"id": "Érythroblaste", "label": "Érythrobl.", "full": "Érythroblaste", "key": "g"}, {"id": "Autre/Indéterminé", "label": "Autre / Indét.", "full": "Autre / Indéterminé", "key": "d"}], "statuses": [{"id": "Habituel", "label": "Habituel"}, {"id": "Réactionnel", "label": "Réactionnel"}, {"id": "Atypique-Dysplasique-Suspect", "label": "Atypique / Dysplasique / Suspect"}], "attributes": [{"key": "cell_size_gfhc", "label": "Taille cellulaire", "options": [{"value": "small_lt10", "label": "Petite (<10µm)"}, {"value": "medium_10_14", "label": "Moyenne (10–14)"}, {"value": "large_14_20", "label": "Grande (14–20)"}, {"value": "xlarge_gt20", "label": "Très gr. (>20)"}, {"value": "NE", "label": "NE"}]}, {"key": "cell_shape_gfhc", "label": "Forme cellulaire", "options": [{"value": "round_oval", "label": "Ronde / ovalaire"}, {"value": "irregular_amoeboid", "label": "Irrégulière"}, {"value": "villous_hairy", "label": "Villeuse"}, {"value": "elongated", "label": "Allongée"}, {"value": "NE", "label": "NE"}]}, {"key": "nc_ratio_gfhc", "label": "Rapport N/C", "options": [{"value": "high", "label": "Élevé (>0,7)"}, {"value": "intermediate", "label": "Interm. (0,4–0,7)"}, {"value": "low", "label": "Bas (<0,4)"}, {"value": "NE", "label": "NE"}]}, {"key": "nucleus_shape_gfhc", "label": "Forme & seg. noyau", "options": [{"value": "round_oval", "label": "Rond / oval."}, {"value": "reniform_indented", "label": "Réniforme"}, {"value": "band", "label": "En bande"}, {"value": "bilobed", "label": "Bilobé"}, {"value": "multilobed_3_4", "label": "Multilobé (3–4)"}, {"value": "hypersegmented_ge5", "label": "Hyperseg. (≥5)"}, {"value": "convoluted", "label": "Contourné"}, {"value": "cleaved_irregular", "label": "Clivé / irrég."}, {"value": "NE", "label": "NE"}]}, {"key": "chromatin_gfhc", "label": "Chromatine", "options": [{"value": "fine_lacy", "label": "Fine / lâche"}, {"value": "intermediate_combed", "label": "Interm. / peignée"}, {"value": "clumped_condensed", "label": "Mottée / dense"}, {"value": "pyknotic", "label": "Pycnotique"}, {"value": "NE", "label": "NE"}]}, {"key": "nucleoli_gfhc", "label": "Nucléoles", "options": [{"value": "absent", "label": "Absents"}, {"value": "inconspicuous", "label": "Discrets"}, {"value": "prominent", "label": "Nets"}, {"value": "multiple", "label": "Multiples"}, {"value": "NE", "label": "NE"}]}, {"key": "cytoplasm_colour_gfhc", "label": "Teinte cytoplasme", "options": [{"value": "slate_grey_blue", "label": "Gris-bleu ardoisé"}, {"value": "pale_blue", "label": "Bleu pâle"}, {"value": "medium_blue", "label": "Bleu franc"}, {"value": "hyperbasophilic", "label": "Hyperbasophile"}, {"value": "pink_acidophilic", "label": "Rosé / acidoph."}, {"value": "NE", "label": "NE"}]}, {"key": "cytoplasm_texture_gfhc", "label": "Texture cytoplasme", "options": [{"value": "homogeneous", "label": "Homogène"}, {"value": "frosted_ground_glass", "label": "Dépolie"}, {"value": "archoplasm_clear", "label": "Archoplasme clair"}, {"value": "NE", "label": "NE"}]}, {"key": "cytoplasm_vacuole_gfhc", "label": "Vacuoles cytopl.", "options": [{"value": "none", "label": "Absentes"}, {"value": "few", "label": "Rares (1–3)"}, {"value": "many", "label": "Nombreuses"}, {"value": "NE", "label": "NE"}]}, {"key": "granule_density_gfhc", "label": "Granulations (densité)", "options": [{"value": "none", "label": "Absentes"}, {"value": "few", "label": "Rares"}, {"value": "moderate", "label": "Modérées"}, {"value": "abundant", "label": "Abondantes"}, {"value": "hypogranular", "label": "Dégranulé"}, {"value": "NE", "label": "NE"}]}, {"key": "granule_nature_gfhc", "label": "Nature granulations", "options": [{"value": "none", "label": "Aucune"}, {"value": "neutrophil_fine", "label": "Neutro. fines"}, {"value": "azurophil_fine", "label": "Azuro. fines"}, {"value": "azurophil_coarse", "label": "Azuro. grossières"}, {"value": "eosinophil", "label": "Éosinophiles"}, {"value": "basophil", "label": "Basophiles"}, {"value": "NE", "label": "NE"}]}, {"key": "dysplasia_gfhc", "label": "Atypies / Inclusions", "options": [{"value": "none", "label": "Aucune"}, {"value": "auer_rods", "label": "Corps d'Auer"}, {"value": "dohle_bodies", "label": "Corps de Döhle"}, {"value": "toxic_granulation", "label": "Gran. toxiques"}, {"value": "pseudo_pelger", "label": "Pseudo-Pelger"}, {"value": "hypogranular_dysplastic", "label": "Dégranul. dyspl."}, {"value": "villous_projections", "label": "Villeuses"}, {"value": "gumprecht_shadow", "label": "Noyau nu / ombre"}, {"value": "other", "label": "Autre atypie"}, {"value": "NE", "label": "NE"}]}], "profiles": {"PNN segmenté": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "low", "nucleus_shape_gfhc": "multilobed_3_4", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pink_acidophilic", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "neutrophil_fine", "dysplasia_gfhc": "none"}, "PNN non segmenté": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "low", "nucleus_shape_gfhc": "band", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pink_acidophilic", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "neutrophil_fine", "dysplasia_gfhc": "none"}, "PNE": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "low", "nucleus_shape_gfhc": "bilobed", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pink_acidophilic", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "eosinophil", "dysplasia_gfhc": "none"}, "PNB": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "low", "nucleus_shape_gfhc": "bilobed", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pale_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "basophil", "dysplasia_gfhc": "none"}, "Lymphocyte mature": {"cell_size_gfhc": "small_lt10", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "high", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pale_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "none"}, "Grand lymphocyte à grains": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "intermediate", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pale_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "few", "granule_nature_gfhc": "azurophil_fine", "dysplasia_gfhc": "none"}, "Lymphocyte activé": {"cell_size_gfhc": "large_14_20", "cell_shape_gfhc": "irregular_amoeboid", "nc_ratio_gfhc": "intermediate", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "intermediate_combed", "nucleoli_gfhc": "inconspicuous", "cytoplasm_colour_gfhc": "medium_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "none"}, "Cellule lymphoïde atypique": {"cell_size_gfhc": "medium_10_14", "cell_shape_gfhc": "irregular_amoeboid", "nc_ratio_gfhc": "high", "nucleus_shape_gfhc": "cleaved_irregular", "chromatin_gfhc": "intermediate_combed", "nucleoli_gfhc": "inconspicuous", "cytoplasm_colour_gfhc": "medium_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "other"}, "Monocyte": {"cell_size_gfhc": "large_14_20", "cell_shape_gfhc": "irregular_amoeboid", "nc_ratio_gfhc": "intermediate", "nucleus_shape_gfhc": "reniform_indented", "chromatin_gfhc": "intermediate_combed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "slate_grey_blue", "cytoplasm_texture_gfhc": "frosted_ground_glass", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "few", "granule_nature_gfhc": "azurophil_fine", "dysplasia_gfhc": "none"}, "Plasmocyte": {"cell_size_gfhc": "large_14_20", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "low", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "hyperbasophilic", "cytoplasm_texture_gfhc": "archoplasm_clear", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "none"}, "Myélocyte/Métamyélocyte": {"cell_size_gfhc": "large_14_20", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "intermediate", "nucleus_shape_gfhc": "reniform_indented", "chromatin_gfhc": "clumped_condensed", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "pink_acidophilic", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "neutrophil_fine", "dysplasia_gfhc": "none"}, "Promyélocyte": {"cell_size_gfhc": "xlarge_gt20", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "intermediate", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "fine_lacy", "nucleoli_gfhc": "prominent", "cytoplasm_colour_gfhc": "medium_blue", "cytoplasm_texture_gfhc": "archoplasm_clear", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "abundant", "granule_nature_gfhc": "azurophil_coarse", "dysplasia_gfhc": "none"}, "Blaste": {"cell_size_gfhc": "large_14_20", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "high", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "fine_lacy", "nucleoli_gfhc": "prominent", "cytoplasm_colour_gfhc": "medium_blue", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "none"}, "Érythroblaste": {"cell_size_gfhc": "small_lt10", "cell_shape_gfhc": "round_oval", "nc_ratio_gfhc": "high", "nucleus_shape_gfhc": "round_oval", "chromatin_gfhc": "pyknotic", "nucleoli_gfhc": "absent", "cytoplasm_colour_gfhc": "hyperbasophilic", "cytoplasm_texture_gfhc": "homogeneous", "cytoplasm_vacuole_gfhc": "none", "granule_density_gfhc": "none", "granule_nature_gfhc": "none", "dysplasia_gfhc": "none"}}};
+let cases = [];
+let currentIdx = 0;
+let showContour = true;
+let loupeEnabled = true;
+let caseStartMs = Date.now();
+
+let state = {
+  qc_level: 1,
+  cell_class: null,
+  morpho_status: "Habituel",
+  attributes_gfhc: {},
+  attribute_sources: {}
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+function buildFormSkeleton() {
+  const cg = $("classGrid");
+  cg.innerHTML = "";
+  for (const c of SCHEMA.classes) {
+    const b = document.createElement("button");
+    b.className = "cls-btn";
+    b.dataset.cls = c.id;
+    b.title = c.full;
+    b.innerHTML = `<span>${c.label}</span><span class="k">${c.key.toUpperCase()}</span>`;
+    b.onclick = () => selectClass(c.id);
+    cg.appendChild(b);
+  }
+
+  const sr = $("statusRow");
+  sr.innerHTML = "";
+  for (const s of SCHEMA.statuses) {
+    const b = document.createElement("button");
+    b.className = "st-btn";
+    b.dataset.st = s.id;
+    b.textContent = s.label;
+    b.onclick = () => { state.morpho_status = s.id; renderFormState(); };
+    sr.appendChild(b);
+  }
+
+  const aw = $("attrsWrap");
+  aw.innerHTML = "";
+  for (const a of SCHEMA.attributes) {
+    const card = document.createElement("div");
+    card.className = "attr-card";
+    const name = document.createElement("div");
+    name.className = "attr-name";
+    name.textContent = a.label;
+    const opts = document.createElement("div");
+    opts.className = "attr-opts";
+    for (const o of a.options) {
+      const b = document.createElement("button");
+      b.className = "opt-btn";
+      b.dataset.attr = a.key;
+      b.dataset.val = o.value;
+      b.title = `${a.key} = ${o.value}`;
+      b.textContent = o.label;
+      b.onclick = () => selectAttribute(a.key, o.value);
+      opts.appendChild(b);
+    }
+    card.appendChild(name);
+    card.appendChild(opts);
+    aw.appendChild(card);
+  }
+
+  document.querySelectorAll(".qc-btn").forEach((b) => {
+    b.onclick = () => {
+      const qc = Number(b.dataset.qc);
+      state.qc_level = qc;
+      renderFormState();
+      if (qc === 3) submitCurrent();
+    };
+  });
+}
+
+function selectClass(clsId) {
+  if (state.qc_level === 3) state.qc_level = 1;
+  state.cell_class = clsId;
+  const profile = SCHEMA.profiles[clsId];
+  if (profile) {
+    for (const [k, v] of Object.entries(profile)) {
+      if (state.attribute_sources[k] !== "edited") {
+        state.attributes_gfhc[k] = v;
+        state.attribute_sources[k] = "prefilled";
+      }
+    }
+  }
+  renderFormState();
+}
+
+function selectAttribute(key, val) {
+  if (state.qc_level === 3) state.qc_level = 1;
+  state.attributes_gfhc[key] = val;
+  state.attribute_sources[key] = "edited";
+  if (key === "granule_density_gfhc" && val === "none") {
+    if (state.attribute_sources["granule_nature_gfhc"] !== "edited") {
+      state.attributes_gfhc["granule_nature_gfhc"] = "none";
+      state.attribute_sources["granule_nature_gfhc"] = "prefilled";
+    }
+  }
+  renderFormState();
+}
+
+function renderFormState() {
+  document.querySelectorAll(".qc-btn").forEach((b) => {
+    b.classList.remove("sel-1", "sel-2", "sel-3");
+    if (Number(b.dataset.qc) === state.qc_level) b.classList.add(`sel-${state.qc_level}`);
+  });
+  $("levels21Wrap").classList.toggle("disabled-overlay", state.qc_level === 3);
+
+  document.querySelectorAll(".cls-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.cls === state.cell_class);
+  });
+  document.querySelectorAll(".st-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.st === state.morpho_status);
+  });
+  document.querySelectorAll(".opt-btn").forEach((b) => {
+    b.classList.remove("prefilled", "edited");
+    const k = b.dataset.attr;
+    if (state.attributes_gfhc[k] === b.dataset.val) {
+      b.classList.add(state.attribute_sources[k] === "edited" ? "edited" : "prefilled");
+    }
+  });
+}
+
+function updateProgress() {
+  const total = cases.length;
+  const done = cases.filter((c) => c.annotated).length;
+  const pct = total ? Math.round((100 * done) / total) : 0;
+  $("progressFill").style.width = `${pct}%`;
+  $("progressText").textContent = `${done} / ${total} (${pct}%)`;
+
+  const sel = $("caseSelect");
+  if (sel.options.length !== total) {
+    sel.innerHTML = "";
+    cases.forEach((c, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${c.blind_id}${c.annotated ? " ✓" : ""}`;
+      sel.appendChild(opt);
+    });
+  } else {
+    cases.forEach((c, idx) => {
+      sel.options[idx].textContent = `${c.blind_id}${c.annotated ? " ✓" : ""}`;
+    });
+  }
+  sel.value = String(currentIdx);
+}
+
+function loadCase(idx) {
+  if (!cases.length) return;
+  currentIdx = Math.max(0, Math.min(cases.length - 1, idx));
+  const c = cases[currentIdx];
+  caseStartMs = Date.now();
+
+  $("caseTitle").textContent = `${c.blind_id} (#${c.blind_order}/${cases.length})`;
+  const st = $("caseStatus");
+  if (c.annotated) {
+    st.textContent = c.annotation.qc_level === 3 ? "Annoté (QC3 Rejet)" : `Annoté : ${c.annotation.cell_class || "—"}`;
+    st.className = "status-pill done";
+  } else {
+    st.textContent = "À annoter";
+    st.className = "status-pill";
+  }
+
+  $("imgCtxWide").src = `./images/${encodeURIComponent(c.blind_id)}_ctx_wide.png`;
+  $("imgCtx30").src = `./images/${encodeURIComponent(c.blind_id)}_${showContour ? "ctx_30_contour" : "ctx_30"}.png`;
+  $("imgCell30").src = `./images/${encodeURIComponent(c.blind_id)}_cell_30.png`;
+
+  const bord = c.touches_crop_border ? "⚠ Touche bord crop" : "Entièrement contenue";
+  $("metaStrip").innerHTML = `
+    <span>Diamètre éq. : <b>${c.equiv_diameter_um ?? "—"} µm</b></span>
+    <span>Boîte masque : <b>${c.width_um ?? "—"} × ${c.height_um ?? "—"} µm</b></span>
+    <span>Champ : <b>30 × 30 µm</b> (${bord})</span>
+  `;
+
+  if (c.annotation) {
+    state = {
+      qc_level: c.annotation.qc_level || 1,
+      cell_class: c.annotation.cell_class || null,
+      morpho_status: c.annotation.morpho_status || "Habituel",
+      attributes_gfhc: { ...(c.annotation.attributes_gfhc || {}) },
+      attribute_sources: { ...(c.annotation.attribute_sources || {}) }
+    };
+    $("commentInput").value = c.annotation.comment || "";
+  } else {
+    state = {
+      qc_level: 1,
+      cell_class: null,
+      morpho_status: "Habituel",
+      attributes_gfhc: {},
+      attribute_sources: {}
+    };
+    $("commentInput").value = "";
+  }
+  updateProgress();
+  renderFormState();
+}
+
+function toggleContour() {
+  showContour = !showContour;
+  const b = $("btnContour");
+  b.classList.toggle("active", showContour);
+  b.textContent = `Contour : ${showContour ? "ON" : "OFF"} (Espace)`;
+  $("lblCtx30").textContent = showContour ? "2. Contexte + contour" : "2. Contexte seul";
+  if (cases[currentIdx]) {
+    const bid = cases[currentIdx].blind_id;
+    $("imgCtx30").src = `./images/${encodeURIComponent(bid)}_${showContour ? "ctx_30_contour" : "ctx_30"}.png`;
+  }
+}
+
+function toggleLoupe() {
+  loupeEnabled = !loupeEnabled;
+  const b = $("btnLoupe");
+  b.classList.toggle("active", loupeEnabled);
+  b.textContent = `Loupe 3× : ${loupeEnabled ? "ON" : "OFF"} (L)`;
+  if (!loupeEnabled) $("loupe").style.display = "none";
+}
+
+function nextUnannotatedIndex(fromIdx) {
+  for (let i = fromIdx + 1; i < cases.length; i++) {
+    if (!cases[i].annotated) return i;
+  }
+  for (let i = 0; i <= fromIdx; i++) {
+    if (!cases[i].annotated) return i;
+  }
+  return Math.min(cases.length - 1, fromIdx + 1);
+}
+
+const STORAGE_KEY = "des_cytologie_annotations_" + "aveugle550";
+const SYNC_KEY = "des_cytologie_sync_cfg";
+let syncCfg = { api_url: "", token: "" };
+
+function loadLocalAnnotations() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalAnnotation(rec) {
+  const all = loadLocalAnnotations();
+  all[rec.blind_id] = rec;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+}
+
+async function submitCurrent() {
+  const c = cases[currentIdx];
+  if (!c) return;
+  if (state.qc_level !== 3 && !state.cell_class) {
+    showToast("Choisir une classe (ou QC 3)");
+    return;
+  }
+  const record = {
+    blind_id: c.blind_id,
+    blind_order: c.blind_order,
+    mode: "aveugle550",
+    qc_level: state.qc_level,
+    cell_class: state.qc_level !== 3 ? state.cell_class : null,
+    morpho_status: state.qc_level !== 3 ? state.morpho_status : null,
+    attributes_gfhc: state.qc_level !== 3 ? { ...state.attributes_gfhc } : {},
+    attribute_sources: state.qc_level !== 3 ? { ...state.attribute_sources } : {},
+    comment: $("commentInput").value.trim(),
+    elapsed_ms: Date.now() - caseStartMs,
+    updated_at: new Date().toISOString()
+  };
+
+  c.annotated = true;
+  c.annotation = record;
+  saveLocalAnnotation(record);
+
+  const done = cases.filter((x) => x.annotated).length;
+  showToast(`${c.blind_id} sauvé localement (${done}/${cases.length})`);
+
+  if (syncCfg.api_url) {
+    fetch(syncCfg.api_url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ token: syncCfg.token || "", record })
+    }).then((r) => r.json()).then((res) => {
+      if (res && res.ok) showToast(`${c.blind_id} synchronisé Google Sheet (${done}/${cases.length})`);
+      else showToast("Sync Google Sheet : " + ((res && res.error) || "erreur"));
+    }).catch(() => showToast("Hors-ligne : sauvé localement (utilisez ⬇ JSONL si besoin)"));
+  }
+
+  const nxt = nextUnannotatedIndex(currentIdx);
+  loadCase(nxt);
+}
+
+$("btnExport").onclick = () => {
+  const lines = cases.filter((c) => c.annotation).map((c) => JSON.stringify(c.annotation));
+  const blob = new Blob([lines.join("\n") + (lines.length ? "\n" : "")], { type: "application/x-ndjson" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `annotations_${"aveugle550"}_${new Date().toISOString().slice(0,10)}.jsonl`;
+  a.click();
+};
+
+$("btnSyncCfg").onclick = () => {
+  const url = prompt("URL Web App Google Apps Script :", syncCfg.api_url || "");
+  if (url === null) return;
+  const tok = prompt("Jeton secret (SECRET_TOKEN) :", syncCfg.token || "");
+  if (tok === null) return;
+  syncCfg = { api_url: url.trim(), token: tok.trim() };
+  localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+  showToast("Config Sync enregistrée — rechargement…");
+  location.reload();
+};
+
+function setupLoupe() {
+  const loupe = $("loupe");
+  const zoom = 3;
+  document.querySelectorAll(".img-stage img").forEach((img) => {
+    img.addEventListener("mousemove", (e) => {
+      if (!loupeEnabled || !img.src) return;
+      const rect = img.getBoundingClientRect();
+      const rx = (e.clientX - rect.left) / rect.width;
+      const ry = (e.clientY - rect.top) / rect.height;
+      if (rx < 0 || rx > 1 || ry < 0 || ry > 1) {
+        loupe.style.display = "none";
+        return;
+      }
+      const bgW = rect.width * zoom;
+      const bgH = rect.height * zoom;
+      const bgX = -(rx * bgW - 92);
+      const bgY = -(ry * bgH - 92);
+      loupe.style.display = "block";
+      loupe.style.left = `${e.clientX + 18}px`;
+      loupe.style.top = `${Math.max(10, e.clientY - 92)}px`;
+      loupe.style.backgroundImage = `url("${img.src}")`;
+      loupe.style.backgroundSize = `${bgW}px ${bgH}px`;
+      loupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
+    });
+    img.addEventListener("mouseleave", () => {
+      loupe.style.display = "none";
+    });
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (document.activeElement === $("commentInput")) {
+    if (e.key === "Enter" && e.ctrlKey) {
+      e.preventDefault();
+      submitCurrent();
+    }
+    return;
+  }
+  if (e.key === " ") {
+    e.preventDefault();
+    toggleContour();
+  } else if (e.key === "l" || e.key === "L") {
+    e.preventDefault();
+    toggleLoupe();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    loadCase(currentIdx - 1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    loadCase(currentIdx + 1);
+  } else if (e.key === "n" || e.key === "N") {
+    e.preventDefault();
+    loadCase(nextUnannotatedIndex(currentIdx));
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    submitCurrent();
+  } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+    e.preventDefault();
+    const qc = Number(e.key);
+    state.qc_level = qc;
+    renderFormState();
+    if (qc === 3) submitCurrent();
+  } else {
+    const k = e.key.toLowerCase();
+    const found = SCHEMA.classes.find((c) => c.key === k);
+    if (found) {
+      e.preventDefault();
+      selectClass(found.id);
+    }
+  }
+});
+
+$("btnContour").onclick = toggleContour;
+$("btnLoupe").onclick = toggleLoupe;
+$("btnPrev").onclick = () => loadCase(currentIdx - 1);
+$("btnNext").onclick = () => loadCase(currentIdx + 1);
+$("btnNextTodo").onclick = () => loadCase(nextUnannotatedIndex(currentIdx));
+$("caseSelect").onchange = (e) => loadCase(Number(e.target.value));
+$("btnSubmit").onclick = submitCurrent;
+$("btnResetAttrs").onclick = () => {
+  state.attributes_gfhc = {};
+  state.attribute_sources = {};
+  if (state.cell_class) selectClass(state.cell_class);
+  else renderFormState();
+};
+
+async function init() {
+  buildFormSkeleton();
+  setupLoupe();
+  try {
+    const cfgResp = await fetch("./config.json");
+    if (cfgResp.ok) syncCfg = await cfgResp.json();
+  } catch {}
+  try {
+    const savedSync = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+    if (savedSync && savedSync.api_url) syncCfg = savedSync;
+  } catch {}
+
+  const resp = await fetch("./cases.json");
+  const data = await resp.json();
+  cases = data.cases || [];
+
+  const localMap = loadLocalAnnotations();
+  let remoteMap = {};
+  if (syncCfg.api_url) {
+    try {
+      const sep = syncCfg.api_url.includes("?") ? "&" : "?";
+      const r = await fetch(`${syncCfg.api_url}${sep}token=${encodeURIComponent(syncCfg.token || "")}`);
+      const rj = await r.json();
+      if (rj && rj.ok && rj.annotations) remoteMap = rj.annotations;
+    } catch {}
+  }
+
+  for (const c of cases) {
+    const ann = remoteMap[c.blind_id] || localMap[c.blind_id] || null;
+    if (ann) {
+      c.annotated = true;
+      c.annotation = ann;
+    }
+  }
+  const firstTodo = cases.findIndex((c) => !c.annotated);
+  loadCase(firstTodo >= 0 ? firstTodo : 0);
+}
+init();
+</script>
+</body>
+</html>
